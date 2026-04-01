@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>PICAPLATS — Fichajes</title>
+<meta name="description" content="Control de presencia del equipo PICAPLATS">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="PICAPLATS">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #e9edf2; font-family: Arial, sans-serif; }
+.app { max-width: 900px; margin: 0 auto; padding: 1rem; background: #ffffff; min-height: 100vh; }
+
+/* HEADER */
+.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #000; }
+.header h1 { font-size: 40px; font-weight: 900; color: #000; }
+.header .subtitle { font-size: 25px; color: #444; margin-top: 2px; }
+.clock { font-size: 40px; font-weight: 900; color: #000; text-align: right; }
+.clock .date { font-size: 20px; color: #555; font-weight: 400; }
+
+/* TABS */
+.tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; border-bottom: 1px solid #000; padding-bottom: 6px; }
+.tab { padding: 8px 18px; font-size: 15px; cursor: pointer; border: 1px solid #000; background: #fff; color: #000; border-radius: 20px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.tab.active { background: #000; color: #fff; }
+.section { display: none; } .section.active { display: block; }
+
+/* TARJETAS EMPLEADOS */
+.employees-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+.emp-card { background: #fff; border: 1px solid #000; border-radius: 12px; padding: 1rem; cursor: pointer; text-align: center; }
+.emp-card:hover { background: #f5f5f5; }
+.emp-card.clocked-in { border-color: #0F6E56; background: #E1F5EE; }
+.emp-avatar { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; margin: 0 auto 10px; }
+.emp-name { font-size: 14px; font-weight: 700; color: #000; margin-bottom: 2px; }
+.emp-role { font-size: 11px; color: #555; margin-bottom: 8px; }
+.emp-status { font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.dot.in { background: #1D9E75; } .dot.out { background: #888; }
+.status-in { color: #0F6E56; } .status-out { color: #666; }
+.emp-time { font-size: 10px; color: #666; margin-top: 2px; }
+
+/* PIN */
+.pin-screen { max-width: 280px; margin: 0 auto; }
+.pin-display { display: flex; justify-content: center; gap: 12px; margin-bottom: 1.5rem; }
+.pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #000; }
+.pin-dot.filled { background: #000; }
+.pin-dot.error { background: #E24B4A; border-color: #E24B4A; }
+.pin-dot.success { background: #1D9E75; border-color: #1D9E75; }
+.numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.num-btn { aspect-ratio: 1; border-radius: 12px; border: 1px solid #000; background: #fff; font-size: 22px; font-weight: 700; color: #000; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.num-btn:hover { background: #f0f0f0; }
+.num-btn:active { transform: scale(0.93); }
+.num-btn.del { font-size: 16px; }
+.num-btn.empty { border: none; background: none; cursor: default; }
+.pin-emp-header { text-align: center; margin-bottom: 1.5rem; }
+.pin-emp-header .big-avatar { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; margin: 0 auto 10px; }
+.pin-emp-header h2 { font-size: 18px; font-weight: 700; color: #000; }
+.pin-emp-header .sub { font-size: 13px; color: #555; margin-top: 3px; }
+.pin-error { text-align: center; font-size: 13px; color: #A32D2D; margin-top: 12px; min-height: 18px; font-weight: 600; }
+.pin-forgot { text-align: center; margin-top: 14px; }
+.pin-forgot button { background: none; border: none; font-size: 12px; color: #555; cursor: pointer; text-decoration: underline; }
+.back-btn { background: none; border: none; color: #555; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 5px; margin-bottom: 1.5rem; padding: 0; font-weight: 500; }
+.back-btn:hover { color: #000; }
+
+/* CONFIRM */
+.confirm-screen { max-width: 300px; margin: 0 auto; text-align: center; }
+.confirm-icon { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; }
+.confirm-icon.entrada { background: #E1F5EE; border: 2px solid #0F6E56; }
+.confirm-icon.salida { background: #FCEBEB; border: 2px solid #A32D2D; }
+.confirm-title { font-size: 18px; font-weight: 700; color: #000; margin-bottom: 4px; }
+.confirm-sub { font-size: 13px; color: #555; margin-bottom: 1.25rem; }
+.confirm-actions { display: flex; gap: 8px; }
+
+/* UBICACIÓN BLOQUEADA */
+.loc-blocked { max-width: 300px; margin: 0 auto; text-align: center; }
+.loc-blocked-icon { width: 70px; height: 70px; border-radius: 50%; background: #FCEBEB; border: 2px solid #A32D2D; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; }
+.loc-blocked-title { font-size: 18px; font-weight: 700; color: #000; margin-bottom: 8px; }
+.loc-blocked-desc { font-size: 13px; color: #555; line-height: 1.6; margin-bottom: 1.5rem; }
+.loc-steps { background: #f5f5f5; border: 1px solid #000; border-radius: 10px; padding: 12px 14px; text-align: left; margin-bottom: 1.5rem; }
+.loc-steps-title { font-size: 13px; font-weight: 700; color: #000; margin-bottom: 8px; }
+.loc-step { display: flex; gap: 8px; font-size: 12px; color: #444; margin-bottom: 6px; line-height: 1.5; }
+.loc-step:last-child { margin-bottom: 0; }
+.loc-step-num { width: 20px; height: 20px; border-radius: 50%; background: #000; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; margin-top: 1px; }
+
+/* LOC BOX */
+.loc-box { display: flex; align-items: flex-start; gap: 8px; border: 1px solid #000; border-radius: 10px; padding: 9px 12px; margin-bottom: 1rem; font-size: 12px; text-align: left; color: #444; background: #f5f5f5; }
+.loc-box.ok { border-color: #0F6E56; background: #E1F5EE; color: #0F6E56; font-weight: 700; }
+.spinner { width: 16px; height: 16px; border: 2px solid #ccc; border-top-color: #000; border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; margin-top: 1px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* BOTONES */
+.action-btn { padding: 9px 20px; border-radius: 10px; border: 1px solid #000; background: #fff; cursor: pointer; font-size: 14px; font-weight: 600; color: #000; flex: 1; }
+.action-btn:hover { background: #f0f0f0; }
+.action-btn.success { color: #0F6E56; border-color: #0F6E56; }
+.action-btn.success:hover { background: #E1F5EE; }
+.action-btn.danger { color: #A32D2D; border-color: #A32D2D; }
+.action-btn.danger:hover { background: #FCEBEB; }
+.action-btn.primary { background: #000; color: #fff; border-color: #000; }
+.action-btn.primary:hover { background: #333; }
+.action-btn.small { padding: 5px 12px; font-size: 12px; flex: none; }
+.action-btn.xsmall { padding: 4px 10px; font-size: 11px; flex: none; }
+.action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* MODALES */
+.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; align-items: center; justify-content: center; }
+.modal-bg.open { display: flex; }
+.modal { background: #fdf6ec; border-radius: 14px; border: 1px solid #000; padding: 1.5rem; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
+.modal h2 { font-size: 17px; font-weight: 700; margin-bottom: 4px; color: #000; }
+.modal .sub { font-size: 13px; color: #555; margin-bottom: 1.5rem; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem; }
+.form-row { margin-bottom: 1rem; }
+.form-row label { font-size: 12px; color: #555; display: block; margin-bottom: 4px; font-weight: 600; }
+.form-row input, .form-row select, .form-row textarea { width: 100%; padding: 8px 10px; border: 1px solid #000; border-radius: 8px; font-size: 14px; background: #fff; color: #000; font-family: Arial, sans-serif; }
+.form-row textarea { resize: vertical; min-height: 70px; }
+.error-msg { font-size: 12px; color: #A32D2D; margin-top: 6px; min-height: 16px; font-weight: 600; }
+.success-msg { font-size: 12px; color: #0F6E56; margin-top: 6px; min-height: 16px; font-weight: 600; }
+.checkbox-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.checkbox-row input[type=checkbox] { margin-top: 3px; flex-shrink: 0; width: 16px; height: 16px; }
+.checkbox-row label { font-size: 13px; color: #000; line-height: 1.5; cursor: pointer; }
+.gdpr-notice { background: #fff8e1; border-radius: 8px; border: 1px solid #000; padding: 10px 12px; margin-bottom: 1rem; font-size: 12px; color: #444; line-height: 1.6; }
+.gdpr-notice strong { color: #000; }
+
+/* ADMIN */
+.admin-subtabs { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.subtab { padding: 6px 14px; font-size: 13px; cursor: pointer; border: 1px solid #000; border-radius: 10px; background: #fff; color: #000; font-weight: 600; }
+.subtab.active { background: #000; color: #fff; }
+.admin-section { display: none; } .admin-section.active { display: block; }
+.filter-row { display: flex; gap: 8px; margin-bottom: 1rem; align-items: center; flex-wrap: wrap; }
+.filter-row select, .filter-row input[type=date] { padding: 7px 10px; border: 1px solid #000; border-radius: 8px; font-size: 13px; background: #fff; color: #000; }
+
+/* TABLAS */
+.table-wrap { overflow-x: auto; border: none; background: transparent; }
+table { width: 100%; border-collapse: separate; border-spacing: 0 8px; font-size: 13px; }
+th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 700; color: #555; text-transform: uppercase; letter-spacing: 0.04em; }
+td { padding: 9px 14px; background: #fff; border-top: 1px solid #000; border-bottom: 1px solid #000; vertical-align: middle; color: #000; }
+tbody tr td:first-child { border-left: 1px solid #000; border-radius: 10px 0 0 10px; }
+tbody tr td:last-child { border-right: 1px solid #000; border-radius: 0 10px 10px 0; }
+
+/* STAT CARDS */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+.stat-card { background: #fff; border: 1px solid #000; border-radius: 12px; padding: 1rem; }
+.stat-label { font-size: 12px; color: #555; margin-bottom: 4px; font-weight: 600; }
+.stat-value { font-size: 24px; font-weight: 700; color: #000; }
+.stat-sub { font-size: 11px; color: #666; margin-top: 2px; }
+
+/* EMPLEADOS LISTA */
+.emp-list-item { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1px solid #000; border-radius: 12px; background: #fff; margin-bottom: 8px; }
+.emp-list-info { flex: 1; min-width: 0; }
+.emp-list-name { font-size: 14px; font-weight: 700; color: #000; }
+.emp-list-meta { font-size: 12px; color: #555; }
+.emp-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+.empty { text-align: center; padding: 2rem; color: #666; font-size: 14px; }
+.admin-logout { font-size: 12px; color: #555; cursor: pointer; padding: 5px 12px; border: 1px solid #000; border-radius: 10px; background: #fff; font-weight: 600; }
+.admin-logout:hover { background: #f0f0f0; }
+.pin-code-badge { font-family: monospace; font-size: 12px; background: #f0f0f0; padding: 2px 7px; border-radius: 6px; color: #555; border: 1px solid #ccc; }
+
+/* BADGES */
+.time-badge { font-size: 13px; font-weight: 700; font-family: monospace; }
+.time-badge.entrada { color: #0F6E56; }
+.time-badge.salida { color: #A32D2D; }
+.duration-badge { font-size: 11px; background: #f0f0f0; border: 1px solid #ccc; border-radius: 20px; padding: 2px 8px; color: #555; }
+.in-progress { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #0F6E56; background: #E1F5EE; padding: 2px 8px; border-radius: 20px; font-weight: 700; }
+.in-progress-dot { width: 6px; height: 6px; border-radius: 50%; background: #1D9E75; }
+.maps-link { font-size: 11px; color: #185FA5; text-decoration: none; display: inline-flex; align-items: center; gap: 3px; }
+.maps-link:hover { text-decoration: underline; }
+.coords-text { font-size: 10px; color: #555; font-family: monospace; display: block; }
+.loc-cell { display: flex; flex-direction: column; gap: 2px; }
+.no-loc { font-size: 11px; color: #999; }
+.consent-tag { display: inline-flex; align-items: center; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; margin-left: 4px; }
+.consent-yes { background: #E1F5EE; color: #0F6E56; border: 1px solid #0F6E56; }
+.consent-no { background: #FCEBEB; color: #A32D2D; border: 1px solid #A32D2D; }
+.retention-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+.retention-ok { background: #E1F5EE; color: #0F6E56; }
+.retention-warn { background: #FAEEDA; color: #7a4700; }
+
+/* RGPD */
+.rgpd-banner { background: #fff8e1; border: 1px solid #000; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem; }
+.rgpd-banner h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; color: #000; }
+.rgpd-banner p { font-size: 12px; color: #444; line-height: 1.7; margin-bottom: 6px; }
+.rgpd-banner p:last-of-type { margin-bottom: 0; }
+.section-title { font-size: 14px; font-weight: 700; margin-bottom: 1rem; padding-bottom: 8px; border-bottom: 1px solid #000; color: #000; }
+</style>
+
+<div class="app">
+  <div class="header">
+    <div>
+      <h1>PICAPLATS</h1>
+      <div class="subtitle">Control de presencia del equipo</div>
+    </div>
+    <div class="clock">
+      <div id="clock-time">--:--:--</div>
+      <div class="date" id="clock-date"></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-btn-fichar" onclick="showTab('fichar')">Fichar</button>
+    <button class="tab" id="tab-btn-admin" onclick="showTab('admin')">
+      <svg width="13" height="15" viewBox="0 0 12 14" fill="none"><rect x="1" y="6" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M3.5 6V4a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      Admin
+    </button>
+  </div>
+
+  <!-- FICHAR -->
+  <div id="tab-fichar" class="section active">
+    <div id="step-select">
+      <div style="font-size:14px;color:#555;margin-bottom:1rem;">Selecciona tu nombre para fichar.</div>
+      <div id="employees-grid" class="employees-grid"></div>
+    </div>
+
+    <div id="step-pin" style="display:none">
+      <button class="back-btn" onclick="goBack('select')"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Volver</button>
+      <div class="pin-screen">
+        <div class="pin-emp-header">
+          <div class="big-avatar" id="pin-avatar"></div>
+          <h2 id="pin-name"></h2>
+          <div class="sub" id="pin-status-text"></div>
+        </div>
+        <div class="pin-display" id="pin-display"></div>
+        <div class="numpad">
+          <button class="num-btn" onclick="pinPress('1')">1</button><button class="num-btn" onclick="pinPress('2')">2</button><button class="num-btn" onclick="pinPress('3')">3</button>
+          <button class="num-btn" onclick="pinPress('4')">4</button><button class="num-btn" onclick="pinPress('5')">5</button><button class="num-btn" onclick="pinPress('6')">6</button>
+          <button class="num-btn" onclick="pinPress('7')">7</button><button class="num-btn" onclick="pinPress('8')">8</button><button class="num-btn" onclick="pinPress('9')">9</button>
+          <button class="num-btn empty"></button><button class="num-btn" onclick="pinPress('0')">0</button><button class="num-btn del" onclick="pinDel()">⌫</button>
+        </div>
+        <div class="pin-error" id="pin-error"></div>
+        <div class="pin-forgot"><button onclick="showForgot()">He olvidado mi PIN</button></div>
+      </div>
+    </div>
+
+    <!-- Ubicación bloqueada -->
+    <div id="step-loc-blocked" style="display:none">
+      <button class="back-btn" onclick="goBack('select')"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Volver</button>
+      <div class="loc-blocked">
+        <div class="loc-blocked-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="#A32D2D" stroke-width="1.8"/><line x1="4" y1="4" x2="20" y2="20" stroke="#A32D2D" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="loc-blocked-title">Ubicación no disponible</div>
+        <div class="loc-blocked-desc">Para poder fichar es <strong>obligatorio</strong> tener la ubicación activada. Si ya habías dado permiso antes, asegúrate de que el GPS está encendido.</div>
+        <div class="loc-steps">
+          <div class="loc-steps-title">Si nunca has dado permiso o lo bloqueaste:</div>
+          <div class="loc-step"><span class="loc-step-num">1</span><span>Haz clic en el candado o icono de información junto a la barra de dirección del navegador.</span></div>
+          <div class="loc-step"><span class="loc-step-num">2</span><span>Busca "Ubicación" y cámbiala a <strong>Permitir</strong>. El permiso se guardará para siempre.</span></div>
+          <div class="loc-step"><span class="loc-step-num">3</span><span>Pulsa "Reintentar" y ya no volverá a pedirte permiso.</span></div>
+        </div>
+        <button class="action-btn primary" style="width:100%" onclick="startConfirm()">Reintentar</button>
+      </div>
+    </div>
+
+    <div id="step-confirm" style="display:none">
+      <button class="back-btn" onclick="goBack('pin')"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Volver</button>
+      <div class="confirm-screen">
+        <div class="confirm-icon" id="confirm-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" id="confirm-svg"></svg></div>
+        <div class="confirm-title" id="confirm-title"></div>
+        <div class="confirm-sub" id="confirm-sub"></div>
+        <div id="loc-box" class="loc-box"><div class="spinner"></div><span>Obteniendo ubicación…</span></div>
+        <div class="form-row"><label>Nota (opcional)</label><input type="text" id="confirm-note" placeholder="Ej: llegué tarde por tráfico" /></div>
+        <div class="confirm-actions">
+          <button class="action-btn" onclick="goBack('pin')">Cancelar</button>
+          <button class="action-btn primary" id="confirm-btn" onclick="doFichaje()" disabled>Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="tab-admin" class="section">
+    <div id="admin-login">
+      <div style="max-width:320px;margin:2rem auto;text-align:center;background:#fdf6ec;border:1px solid #000;border-radius:14px;padding:1.5rem">
+        <div style="font-size:18px;font-weight:700;color:#000;margin-bottom:4px">Zona de administración</div>
+        <div style="font-size:13px;color:#555;margin-top:4px;margin-bottom:1.5rem">Introduce la contraseña para acceder</div>
+        <div class="form-row" style="text-align:left"><label>Contraseña</label><input type="password" id="admin-pass-input" placeholder="••••••" onkeydown="if(event.key==='Enter')checkAdminPass()" /><div class="error-msg" id="pass-error"></div></div>
+        <button class="action-btn primary" style="width:100%" onclick="checkAdminPass()">Acceder</button>
+        <div style="margin-top:1rem;font-size:12px;color:#555"> <strong></strong></div>
+      </div>
+    </div>
+
+    <div id="admin-panel" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem">
+        <div style="font-size:13px;color:#555;font-weight:600">Sesión de administración activa</div>
+        <button class="admin-logout" onclick="adminLogout()">Cerrar sesión</button>
+      </div>
+      <div class="admin-subtabs">
+        <button class="subtab active" onclick="showSubtab('registros',this)">Registros</button>
+        <button class="subtab" onclick="showSubtab('resumen',this)">Resumen de horas</button>
+        <button class="subtab" onclick="showSubtab('empleados',this)">Empleados</button>
+        <button class="subtab" onclick="showSubtab('rgpd',this)">RGPD</button>
+        <button class="subtab" onclick="showSubtab('ajustes',this)">Ajustes</button>
+      </div>
+
+      <!-- Registros -->
+      <div id="sub-registros" class="admin-section active">
+        <div class="filter-row">
+          <select id="filter-emp" onchange="renderRegistros()"><option value="">Todos los empleados</option></select>
+          <input type="date" id="filter-date" onchange="renderRegistros()" />
+          <button class="action-btn small" onclick="exportRegistrosXLSX()">Exportar Excel</button>
+          <button class="action-btn small" onclick="window.print()">Imprimir</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Empleado</th><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Duración</th><th>Dirección entrada</th><th>Dirección salida</th><th>Nota</th></tr></thead><tbody id="registros-tbody"></tbody></table></div>
+      </div>
+
+      <!-- Resumen -->
+      <div id="sub-resumen" class="admin-section">
+        <div class="filter-row">
+          <select id="resumen-period" onchange="renderResumen()"><option value="hoy">Hoy</option><option value="semana" selected>Esta semana</option><option value="mes">Este mes</option></select>
+          <button class="action-btn small" onclick="exportResumenXLSX()">Exportar Excel</button>
+        </div>
+        <div class="stats-grid" id="stats-grid"></div>
+        <div class="table-wrap"><table><thead><tr><th>Empleado</th><th>Puesto</th><th>Turnos</th><th>Horas trabajadas</th></tr></thead><tbody id="resumen-tbody"></tbody></table></div>
+      </div>
+
+      <!-- Empleados -->
+      <div id="sub-empleados" class="admin-section">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:1rem"><button class="action-btn primary" onclick="openAddEmp()">+ Añadir empleado</button></div>
+        <div id="emp-list"></div>
+      </div>
+
+      <!-- RGPD -->
+      <div id="sub-rgpd" class="admin-section">
+        <div class="rgpd-banner">
+          <h3>🛡️ Protección de datos — RGPD</h3>
+          <p>Esta aplicación trata datos personales de los empleados (nombre, horarios, ubicación GPS) con base legal en el <strong>Art. 6.1.c del RGPD</strong> (obligación legal de registro de jornada, RDL 8/2019) y el <strong>Art. 6.1.f</strong> (interés legítimo para la ubicación GPS). Los datos se almacenan localmente en este dispositivo.</p>
+          <p><strong>Responsable del tratamiento:</strong> El titular del local (PICAPLATS). &nbsp;|&nbsp; <strong>Plazo de conservación:</strong> 4 años (art. 21 ET).</p>
+        </div>
+        <div class="section-title">Estado de retención de datos</div>
+        <div class="table-wrap" style="margin-bottom:1.5rem"><table><thead><tr><th>Empleado</th><th>Registros</th><th>Más antiguo</th><th>Estado</th><th></th></tr></thead><tbody id="retention-tbody"></tbody></table></div>
+        <div class="section-title">Derechos de los empleados (Art. 15–22 RGPD)</div>
+        <div id="rights-list" style="margin-bottom:1.5rem"></div>
+        <div class="section-title">Registro de solicitudes</div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:1rem"><button class="action-btn primary" onclick="openNewRequest()">+ Nueva solicitud</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Empleado</th><th>Derecho</th><th>Estado</th><th></th></tr></thead><tbody id="requests-tbody"></tbody></table></div>
+      </div>
+
+      <!-- Ajustes -->
+      <div id="sub-ajustes" class="admin-section">
+        <div style="background:#fff;border:1px solid #000;border-radius:12px;padding:1.25rem;margin-bottom:1rem">
+          <div style="font-size:14px;font-weight:700;margin-bottom:1rem">Cambiar contraseña de administración</div>
+          <div class="form-row"><label>Contraseña actual</label><input type="password" id="pass-actual" /></div>
+          <div class="form-row"><label>Nueva contraseña</label><input type="password" id="pass-nueva" /></div>
+          <div class="form-row"><label>Confirmar nueva contraseña</label><input type="password" id="pass-confirm" /></div>
+          <div class="error-msg" id="change-pass-error"></div>
+          <div class="success-msg" id="change-pass-ok"></div>
+          <button class="action-btn primary" onclick="changePass()">Guardar contraseña</button>
+        </div>
+        <div style="background:#fff;border:1px solid #000;border-radius:12px;padding:1.25rem">
+          <div style="font-size:14px;font-weight:700;margin-bottom:6px">Eliminar todos los datos</div>
+          <div style="font-size:12px;color:#555;margin-bottom:1rem">Elimina permanentemente todos los registros. Esta acción no se puede deshacer.</div>
+          <button class="action-btn danger small" onclick="purgeAllData()">Eliminar todos los datos</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal añadir empleado -->
+<div class="modal-bg" id="modal-emp">
+  <div class="modal">
+    <h2>Añadir empleado</h2>
+    <div class="sub">Rellena los datos del empleado.</div>
+    <div class="form-row"><label>Nombre completo</label><input id="emp-nombre" placeholder="Nombre Apellido" /></div>
+    <div class="form-row"><label>Puesto</label><select id="emp-puesto"><option>Camarero/a</option><option>Cocinero/a</option><option>Ayudante de cocina</option><option>Barra</option><option>Encargado/a</option><option>Limpieza</option><option>Otro</option></select></div>
+    <div class="form-row"><label>PIN (4 dígitos)</label><input id="emp-pin" type="password" maxlength="4" placeholder="••••" inputmode="numeric" /></div>
+    <div class="gdpr-notice"><strong>Información RGPD:</strong> Se registrarán fichajes con horario y ubicación GPS obligatoria (Art. 6.1.c RGPD). Los datos se conservarán 4 años. El empleado puede ejercer sus derechos desde Admin → RGPD.</div>
+    <div class="form-row"><div class="checkbox-row"><input type="checkbox" id="emp-consent" /><label for="emp-consent">Confirmo que se ha informado al empleado sobre el tratamiento de sus datos personales conforme al RGPD.</label></div></div>
+    <div class="error-msg" id="emp-error"></div>
+    <div class="modal-actions"><button class="action-btn" onclick="closeModal('modal-emp')">Cancelar</button><button class="action-btn primary" onclick="saveEmp()">Guardar</button></div>
+  </div>
+</div>
+
+<!-- Modal resetear PIN -->
+<div class="modal-bg" id="modal-reset-pin">
+  <div class="modal">
+    <h2 id="reset-pin-title">Resetear PIN</h2>
+    <div class="sub" id="reset-pin-sub"></div>
+    <div class="form-row"><label>Nuevo PIN (4 dígitos)</label><input id="reset-pin-input" type="password" maxlength="4" placeholder="••••" inputmode="numeric" /></div>
+    <div class="form-row"><label>Confirmar nuevo PIN</label><input id="reset-pin-confirm" type="password" maxlength="4" placeholder="••••" inputmode="numeric" /></div>
+    <div class="error-msg" id="reset-pin-error"></div>
+    <div class="modal-actions"><button class="action-btn" onclick="closeModal('modal-reset-pin')">Cancelar</button><button class="action-btn primary" onclick="saveResetPin()">Guardar PIN</button></div>
+  </div>
+</div>
+
+<!-- Modal depurar datos -->
+<div class="modal-bg" id="modal-delete-emp-data">
+  <div class="modal">
+    <h2>Depurar registros caducados</h2>
+    <div class="sub" id="delete-emp-sub"></div>
+    <div class="gdpr-notice"><strong>Atención:</strong> Solo se eliminarán los registros que superen el plazo legal de 4 años (RDL 8/2019).</div>
+    <div class="modal-actions"><button class="action-btn" onclick="closeModal('modal-delete-emp-data')">Cancelar</button><button class="action-btn danger" onclick="doDeleteEmpData()">Eliminar caducados</button></div>
+  </div>
+</div>
+
+<!-- Modal solicitud RGPD -->
+<div class="modal-bg" id="modal-request">
+  <div class="modal">
+    <h2>Registrar solicitud de derecho</h2>
+    <div class="sub">Documenta una solicitud de ejercicio de derechos RGPD.</div>
+    <div class="form-row"><label>Empleado</label><select id="req-emp"></select></div>
+    <div class="form-row"><label>Derecho solicitado</label><select id="req-type"><option>Acceso (Art. 15)</option><option>Rectificación (Art. 16)</option><option>Supresión (Art. 17)</option><option>Limitación (Art. 18)</option><option>Portabilidad (Art. 20)</option><option>Oposición (Art. 21)</option></select></div>
+    <div class="form-row"><label>Notas</label><textarea id="req-notes" placeholder="Descripción de la solicitud…"></textarea></div>
+    <div class="error-msg" id="req-error"></div>
+    <div class="modal-actions"><button class="action-btn" onclick="closeModal('modal-request')">Cancelar</button><button class="action-btn primary" onclick="saveRequest()">Guardar</button></div>
+  </div>
+</div>
+
+<!-- Modal PIN olvidado -->
+<div class="modal-bg" id="modal-forgot">
+  <div class="modal" style="text-align:center">
+    <div style="font-size:36px;margin-bottom:12px">🔑</div>
+    <h2>PIN olvidado</h2>
+    <div class="sub" style="margin-bottom:1rem">Habla con tu encargado para que te resetee el PIN desde Admin → Empleados.</div>
+    <button class="action-btn primary" style="width:100%" onclick="closeModal('modal-forgot')">Entendido</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const COLORS=['#E6F1FB:#0C447C','#E1F5EE:#085041','#FAEEDA:#633806','#FAECE7:#712B13','#EEEDFE:#3C3489','#EAF3DE:#27500A','#FBEAF0:#72243E'];
+function getColor(i){const p=COLORS[i%COLORS.length].split(':');return{bg:p[0],fg:p[1]};}
+function initials(n){return n.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);}
+function fmt(ts){return new Date(ts).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}
+function fmtDate(ts){return new Date(ts).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'});}
+function fmtDur(mins){const h=Math.floor(mins/60),m=Math.round(mins%60);return h>0?`${h}h ${m}m`:`${m}m`;}
+function fmtCoords(loc){if(!loc)return null;return`${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}`;}
+function mapsUrl(loc){if(!loc)return null;return`https://www.google.com/maps?q=${loc.lat},${loc.lng}`;}
+const MS_4Y=4*365.25*24*60*60*1000;
+
+let employees=JSON.parse(localStorage.getItem('pp_emp')||'null')||[
+  {id:1,name:'Ana García',role:'Encargada',pin:'1111',addedAt:Date.now(),informedRGPD:true},
+  {id:2,name:'Luis Martínez',role:'Camarero/a',pin:'2222',addedAt:Date.now(),informedRGPD:true},
+  {id:3,name:'Sara López',role:'Cocinero/a',pin:'3333',addedAt:Date.now(),informedRGPD:true},
+  {id:4,name:'Jordi Puig',role:'Barra',pin:'4444',addedAt:Date.now(),informedRGPD:true},
+];
+let records=JSON.parse(localStorage.getItem('pp_rec')||'[]');
+let adminPass=localStorage.getItem('pp_adminPass')||'Durga2004';
+let rgpdRequests=JSON.parse(localStorage.getItem('pp_rgpd')||'[]');
+let nextId=Math.max(0,...employees.map(e=>e.id))+1;
+let nextReqId=Math.max(0,...rgpdRequests.map(r=>r.id||0))+1;
+let adminUnlocked=false;
+let selectedEmp=null;
+let resetEmpId=null;
+let deleteEmpId=null;
+let pinVal='';
+let currentLocation=null;
+const PIN_LEN=4;
+
+function save(){
+  localStorage.setItem('pp_emp',JSON.stringify(employees));
+  localStorage.setItem('pp_rec',JSON.stringify(records));
+  localStorage.setItem('pp_adminPass',adminPass);
+  localStorage.setItem('pp_rgpd',JSON.stringify(rgpdRequests));
+}
+
+function isClockedIn(id){const r=[...records].filter(x=>x.empId===id).sort((a,b)=>b.ts-a.ts);return r.length>0&&r[0].type==='entrada';}
+function lastRecord(id){const r=[...records].filter(x=>x.empId===id).sort((a,b)=>b.ts-a.ts);return r[0]||null;}
+
+function buildShifts(recs){
+  const byEmp={};
+  recs.forEach(r=>{if(!byEmp[r.empId])byEmp[r.empId]=[];byEmp[r.empId].push(r);});
+  const shifts=[];
+  Object.values(byEmp).forEach(empRecs=>{
+    empRecs.sort((a,b)=>a.ts-b.ts);let open=null;
+    empRecs.forEach(r=>{
+      if(r.type==='entrada'){if(open)shifts.push({empId:open.empId,empName:open.empName,entradaTs:open.ts,salidaTs:null,locIn:open.loc||null,locOut:null,noteIn:open.note,noteOut:null});open=r;}
+      else if(r.type==='salida'&&open){shifts.push({empId:open.empId,empName:open.empName,entradaTs:open.ts,salidaTs:r.ts,locIn:open.loc||null,locOut:r.loc||null,noteIn:open.note,noteOut:r.note});open=null;}
+    });
+    if(open)shifts.push({empId:open.empId,empName:open.empName,entradaTs:open.ts,salidaTs:null,locIn:open.loc||null,locOut:null,noteIn:open.note,noteOut:null});
+  });
+  return shifts;
+}
+
+// Collects readings for up to MAX_WAIT_MS, keeps the most accurate one.
+// Falls back to any reading if nothing arrives within FALLBACK_MS.
+const MAX_WAIT_MS=12000;
+const FALLBACK_MS=6000;
+const LOC_CACHE_KEY='pp_last_loc';
+
+function saveCachedLoc(loc){
+  try{localStorage.setItem(LOC_CACHE_KEY,JSON.stringify({...loc,savedAt:Date.now()}));}catch(e){}
+}
+function getCachedLoc(){
+  try{
+    const d=JSON.parse(localStorage.getItem(LOC_CACHE_KEY)||'null');
+    // Only use cache if less than 24h old
+    if(d&&(Date.now()-d.savedAt)<86400000)return d;
+  }catch(e){}
+  return null;
+}
+
+async function checkLocationPermission(){
+  if(!navigator.permissions)return 'unknown';
+  try{const s=await navigator.permissions.query({name:'geolocation'});return s.state;}
+  catch(e){return 'unknown';}
+}
+
+function getLocation(onProgress){
+  return new Promise(resolve=>{
+    if(!navigator.geolocation){resolve(null);return;}
+    let best=null;
+    let watchId=null;
+    let done=false;
+
+    function finish(result){
+      if(done)return;
+      done=true;
+      if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+      if(result)saveCachedLoc(result);
+      resolve(result);
+    }
+
+    const hardTimer=setTimeout(()=>{
+      finish(best?{lat:best.latitude,lng:best.longitude,accuracy:Math.round(best.accuracy)}:null);
+    },MAX_WAIT_MS);
+
+    const softTimer=setTimeout(()=>{
+      if(best)finish({lat:best.latitude,lng:best.longitude,accuracy:Math.round(best.accuracy)});
+    },FALLBACK_MS);
+
+    watchId=navigator.geolocation.watchPosition(
+      pos=>{
+        const c=pos.coords;
+        if(!best||c.accuracy<best.accuracy){
+          best=c;
+          if(onProgress)onProgress(Math.round(c.accuracy));
+          if(c.accuracy<=50){
+            clearTimeout(hardTimer);clearTimeout(softTimer);
+            finish({lat:c.latitude,lng:c.longitude,accuracy:Math.round(c.accuracy)});
+          }
+        }
+      },
+      ()=>{
+        clearTimeout(hardTimer);clearTimeout(softTimer);
+        navigator.geolocation.getCurrentPosition(
+          pos=>finish({lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:Math.round(pos.coords.accuracy)}),
+          ()=>finish(null),
+          {timeout:8000,maximumAge:30000,enableHighAccuracy:false}
+        );
+      },
+      {timeout:MAX_WAIT_MS,maximumAge:0,enableHighAccuracy:true}
+    );
+  });
+}
+
+async function reverseGeocode(lat,lng){
+  try{
+    const res=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`,{headers:{'Accept-Language':'es'}});
+    const data=await res.json();
+    const a=data.address||{};
+    const road=a.road||a.pedestrian||a.footway||a.street||'';
+    const number=a.house_number||'';
+    const city=a.city||a.town||a.village||a.municipality||'';
+    if(road) return [road+(number?' '+number:''),city].filter(Boolean).join(', ');
+    return data.display_name?.split(',').slice(0,2).join(',').trim()||null;
+  }catch(e){return null;}
+}
+
+function renderFichar(){
+  document.getElementById('employees-grid').innerHTML=employees.map((e,i)=>{
+    const ci=isClockedIn(e.id);const lr=lastRecord(e.id);const c=getColor(i);const ts=lr?fmt(lr.ts):'';
+    return`<div class="emp-card ${ci?'clocked-in':''}" onclick="selectEmp(${e.id})">
+      <div class="emp-avatar" style="background:${c.bg};color:${c.fg}">${initials(e.name)}</div>
+      <div class="emp-name">${e.name}</div><div class="emp-role">${e.role}</div>
+      <div class="emp-status"><span class="dot ${ci?'in':'out'}"></span><span class="${ci?'status-in':'status-out'}">${ci?'En turno':'Fuera'}</span></div>
+      ${ts?`<div class="emp-time">${ci?'Entró':'Salió'} ${ts}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function selectEmp(id){
+  selectedEmp=employees.find(e=>e.id===id);pinVal='';
+  const ci=isClockedIn(id);const i=employees.indexOf(selectedEmp);const c=getColor(i);
+  const av=document.getElementById('pin-avatar');
+  av.style.cssText=`background:${c.bg};color:${c.fg};width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700`;
+  av.textContent=initials(selectedEmp.name);
+  document.getElementById('pin-name').textContent=selectedEmp.name;
+  document.getElementById('pin-status-text').textContent=ci?'Introduce tu PIN para registrar la salida':'Introduce tu PIN para registrar la entrada';
+  document.getElementById('pin-error').textContent='';
+  renderPinDots('');
+  showStep('pin');
+}
+
+function renderPinDots(val,state){
+  document.getElementById('pin-display').innerHTML=Array.from({length:PIN_LEN},(_,i)=>`<div class="pin-dot ${i<val.length?(state||'filled'):''}"></div>`).join('');
+}
+function pinPress(d){if(pinVal.length>=PIN_LEN)return;pinVal+=d;renderPinDots(pinVal);if(pinVal.length===PIN_LEN)setTimeout(checkPin,120);}
+function pinDel(){if(!pinVal.length)return;pinVal=pinVal.slice(0,-1);renderPinDots(pinVal);document.getElementById('pin-error').textContent='';}
+function checkPin(){
+  if(pinVal===selectedEmp.pin){renderPinDots(pinVal,'success');setTimeout(startConfirm,300);}
+  else{renderPinDots(pinVal,'error');document.getElementById('pin-error').textContent='PIN incorrecto. Inténtalo de nuevo.';setTimeout(()=>{pinVal='';renderPinDots('');},700);}
+}
+
+async function startConfirm(){
+  const ci=isClockedIn(selectedEmp.id);const action=ci?'salida':'entrada';
+  document.getElementById('confirm-icon').className='confirm-icon '+action;
+  document.getElementById('confirm-svg').innerHTML=action==='entrada'
+    ?'<path d="M12 4v16M4 12l8-8 8 8" stroke="#0F6E56" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+    :'<path d="M12 20V4M4 12l8 8 8-8" stroke="#A32D2D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+  document.getElementById('confirm-title').textContent=`Registrar ${action}`;
+  document.getElementById('confirm-sub').textContent=`${selectedEmp.name} — ${new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}`;
+  document.getElementById('confirm-note').value='';
+  const btn=document.getElementById('confirm-btn');
+  btn.className='action-btn '+(action==='entrada'?'success':'danger');
+  btn.textContent=action==='entrada'?'Confirmar entrada':'Confirmar salida';
+  btn.disabled=true;
+  document.getElementById('loc-box').className='loc-box';
+  document.getElementById('loc-box').innerHTML=`<div class="spinner"></div><span id="loc-progress">Verificando ubicación…</span>`;
+  showStep('confirm');
+
+  currentLocation=null;
+
+  // Check if permission already granted
+  const permission=await checkLocationPermission();
+
+  if(permission==='denied'){
+    // Permission explicitly denied — show blocked screen
+    showStep('loc-blocked');
+    return;
+  }
+
+  // If permission already granted, show a faster message
+  if(permission==='granted'){
+    const el=document.getElementById('loc-progress');
+    if(el)el.textContent='Obteniendo ubicación…';
+  }
+
+  const loc=await getLocation((acc)=>{
+    const el=document.getElementById('loc-progress');
+    if(el)el.textContent=`Mejorando precisión… (±${acc}m)`;
+  });
+
+  if(loc){
+    currentLocation=loc;
+    const address=await reverseGeocode(loc.lat,loc.lng);
+    currentLocation.address=address||null;
+    document.getElementById('loc-box').className='loc-box ok';
+    document.getElementById('loc-box').innerHTML=`<span>✔ Ubicación registrada correctamente</span>`;
+    btn.disabled=false;
+  } else {
+    // Last resort: try cached location (max 4h old)
+    const cached=getCachedLoc();
+    if(cached&&(Date.now()-cached.savedAt)<14400000){
+      currentLocation=cached;
+      document.getElementById('loc-box').className='loc-box ok';
+      document.getElementById('loc-box').innerHTML=`<span>✔ Ubicación registrada correctamente</span>`;
+      btn.disabled=false;
+    } else {
+      showStep('loc-blocked');
+    }
+  }
+}
+
+function doFichaje(){
+  if(!currentLocation)return;
+  const ci=isClockedIn(selectedEmp.id);const action=ci?'salida':'entrada';
+  records.push({id:Date.now(),empId:selectedEmp.id,empName:selectedEmp.name,type:action,ts:Date.now(),note:document.getElementById('confirm-note').value.trim(),loc:currentLocation});
+  save();goBack('select');renderFichar();
+}
+
+function showStep(name){
+  ['select','pin','loc-blocked','confirm'].forEach(s=>{
+    document.getElementById('step-'+s).style.display=s===name?'block':'none';
+  });
+}
+function goBack(to){
+  showStep(to);
+  if(to==='select'){selectedEmp=null;pinVal='';currentLocation=null;}
+  if(to==='pin'){pinVal='';renderPinDots('');document.getElementById('pin-error').textContent='';}
+}
+function showForgot(){document.getElementById('modal-forgot').classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+function showTab(t){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(s=>s.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  document.getElementById('tab-btn-'+t).classList.add('active');
+  if(t==='admin'){adminUnlocked?showAdminPanel():showAdminLogin();}
+  if(t==='fichar'){goBack('select');renderFichar();}
+}
+function showAdminLogin(){document.getElementById('admin-login').style.display='block';document.getElementById('admin-panel').style.display='none';document.getElementById('admin-pass-input').value='';document.getElementById('pass-error').textContent='';}
+function showAdminPanel(){document.getElementById('admin-login').style.display='none';document.getElementById('admin-panel').style.display='block';renderRegistros();renderResumen();renderEmpleados();}
+function checkAdminPass(){const v=document.getElementById('admin-pass-input').value;if(v===adminPass){adminUnlocked=true;showAdminPanel();}else{document.getElementById('pass-error').textContent='Contraseña incorrecta.';document.getElementById('admin-pass-input').value='';}}
+function adminLogout(){adminUnlocked=false;showAdminLogin();}
+function showSubtab(t,el){
+  document.querySelectorAll('.admin-section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.subtab').forEach(s=>s.classList.remove('active'));
+  document.getElementById('sub-'+t).classList.add('active');el.classList.add('active');
+  if(t==='resumen')renderResumen();
+  if(t==='rgpd')renderRGPD();
+}
+
+function locCell(loc){
+  if(!loc)return`<span class="no-loc">—</span>`;
+  const label=loc.address||fmtCoords(loc);
+  return`<div class="loc-cell"><span class="coords-text">${label}</span><a class="maps-link" href="${mapsUrl(loc)}" target="_blank">📍 Maps</a></div>`;
+}
+
+function getFilteredShifts(){
+  const fe=document.getElementById('filter-emp').value,fd=document.getElementById('filter-date').value;
+  let recs=[...records];if(fe)recs=recs.filter(r=>r.empId==fe);
+  let shifts=buildShifts(recs);
+  if(fd){const d=new Date(fd);shifts=shifts.filter(s=>new Date(s.entradaTs).toDateString()===d.toDateString());}
+  return shifts.sort((a,b)=>b.entradaTs-a.entradaTs);
+}
+
+function renderRegistros(){
+  const shifts=getFilteredShifts();const tb=document.getElementById('registros-tbody');
+  if(!shifts.length){tb.innerHTML='<tr><td colspan="8" class="empty">Sin registros</td></tr>';return;}
+  tb.innerHTML=shifts.map(s=>{
+    const dur=s.salidaTs?fmtDur((s.salidaTs-s.entradaTs)/60000):null;
+    const note=[s.noteIn,s.noteOut].filter(Boolean).join(' / ')||'—';
+    const salidaCell=s.salidaTs?`<span class="time-badge salida">${fmt(s.salidaTs)}</span>`:`<span class="in-progress"><span class="in-progress-dot"></span>En turno</span>`;
+    return`<tr><td>${s.empName}</td><td>${fmtDate(s.entradaTs)}</td><td><span class="time-badge entrada">${fmt(s.entradaTs)}</span></td><td>${salidaCell}</td><td>${dur?`<span class="duration-badge">${dur}</span>`:'—'}</td><td>${locCell(s.locIn)}</td><td>${locCell(s.locOut)}</td><td style="color:#555;font-size:12px">${note}</td></tr>`;
+  }).join('');
+  const sel=document.getElementById('filter-emp');const cur=sel.value;
+  sel.innerHTML='<option value="">Todos los empleados</option>'+employees.map(e=>`<option value="${e.id}"${cur==e.id?' selected':''}>${e.name}</option>`).join('');
+  sel.value=cur;
+}
+
+function filterByPeriod(recs,period){
+  const now=new Date(),start=new Date();
+  if(period==='hoy')start.setHours(0,0,0,0);
+  else if(period==='semana'){const d=now.getDay();start.setDate(now.getDate()-(d===0?6:d-1));start.setHours(0,0,0,0);}
+  else{start.setDate(1);start.setHours(0,0,0,0);}
+  return recs.filter(r=>r.ts>=start.getTime());
+}
+function getResumenData(){
+  const period=document.getElementById('resumen-period').value;
+  const filtered=filterByPeriod(records,period);
+  const res={};employees.forEach(e=>{res[e.id]={name:e.name,role:e.role,shifts:0,minutes:0};});
+  const opens={};
+  [...filtered].sort((a,b)=>a.ts-b.ts).forEach(r=>{if(r.type==='entrada')opens[r.empId]=r.ts;else if(opens[r.empId]){if(res[r.empId]){res[r.empId].minutes+=(r.ts-opens[r.empId])/60000;res[r.empId].shifts++;}delete opens[r.empId];}});
+  return res;
+}
+function renderResumen(){
+  const res=getResumenData();
+  let totalMin=0,totalShifts=0,active=0;
+  Object.values(res).forEach(e=>{totalMin+=e.minutes;totalShifts+=e.shifts;if(e.shifts>0)active++;});
+  document.getElementById('stats-grid').innerHTML=`<div class="stat-card"><div class="stat-label">Horas totales</div><div class="stat-value">${Math.floor(totalMin/60)}h ${Math.round(totalMin%60)}m</div><div class="stat-sub">período seleccionado</div></div><div class="stat-card"><div class="stat-label">Turnos completados</div><div class="stat-value">${totalShifts}</div></div><div class="stat-card"><div class="stat-label">Empleados activos</div><div class="stat-value">${active}</div><div class="stat-sub">de ${employees.length} total</div></div>`;
+  document.getElementById('resumen-tbody').innerHTML=Object.values(res).map(e=>`<tr><td>${e.name}</td><td style="color:#555">${e.role}</td><td>${e.shifts}</td><td style="font-weight:700">${Math.floor(e.minutes/60)}h ${Math.round(e.minutes%60)}m</td></tr>`).join('');
+}
+
+function renderEmpleados(){
+  document.getElementById('emp-list').innerHTML=employees.map((e,i)=>{const c=getColor(i);return`<div class="emp-list-item">
+    <div style="width:38px;height:38px;border-radius:50%;background:${c.bg};color:${c.fg};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0">${initials(e.name)}</div>
+    <div class="emp-list-info"><div class="emp-list-name">${e.name}</div><div class="emp-list-meta">${e.role} · <span class="pin-code-badge">PIN: ${e.pin}</span><span class="consent-tag ${e.informedRGPD?'consent-yes':'consent-no'}">${e.informedRGPD?'RGPD ✓':'Sin informar'}</span></div></div>
+    <div class="emp-actions"><button class="action-btn xsmall" onclick="openResetPin(${e.id})">Cambiar PIN</button><button class="action-btn danger xsmall" onclick="deleteEmp(${e.id})">Eliminar</button></div>
+  </div>`;}).join('');
+}
+
+function renderRGPD(){
+  const now=Date.now();
+  document.getElementById('retention-tbody').innerHTML=employees.map(e=>{
+    const empRecs=records.filter(r=>r.empId===e.id);
+    if(!empRecs.length)return`<tr><td>${e.name}</td><td>0</td><td>—</td><td><span class="retention-badge retention-ok">Sin datos</span></td><td></td></tr>`;
+    const oldest=Math.min(...empRecs.map(r=>r.ts));
+    const expired=records.filter(r=>r.empId===e.id&&(now-r.ts)>MS_4Y);
+    const status=expired.length>0?`<span class="retention-badge retention-warn">${expired.length} caducados</span>`:`<span class="retention-badge retention-ok">En plazo</span>`;
+    return`<tr><td>${e.name}</td><td>${empRecs.length}</td><td>${fmtDate(oldest)}</td><td>${status}</td><td>${expired.length>0?`<button class="action-btn danger xsmall" onclick="openDeleteEmpData(${e.id})">Depurar</button>`:''}</td></tr>`;
+  }).join('');
+
+  const rights=[
+    {art:'Art. 15',name:'Acceso',desc:'El empleado puede solicitar qué datos se tienen sobre él.'},
+    {art:'Art. 16',name:'Rectificación',desc:'Corrección de datos inexactos o incompletos.'},
+    {art:'Art. 17',name:'Supresión',desc:'Eliminación de datos, salvo obligación legal.'},
+    {art:'Art. 18',name:'Limitación',desc:'Suspensión temporal del tratamiento.'},
+    {art:'Art. 20',name:'Portabilidad',desc:'Exportación de datos en formato estructurado.'},
+    {art:'Art. 21',name:'Oposición',desc:'Oposición al tratamiento cuando corresponda.'},
+  ];
+  document.getElementById('rights-list').innerHTML=rights.map(r=>`<div class="emp-list-item" style="gap:14px">
+    <div style="min-width:65px;font-size:11px;font-weight:700;color:#555">${r.art}</div>
+    <div style="flex:1"><div style="font-size:13px;font-weight:700;color:#000">${r.name}</div><div style="font-size:12px;color:#555">${r.desc}</div></div>
+    <button class="action-btn xsmall" onclick="openNewRequest()">Registrar</button>
+  </div>`).join('');
+
+  const rtb=document.getElementById('requests-tbody');
+  if(!rgpdRequests.length){rtb.innerHTML='<tr><td colspan="5" class="empty">Sin solicitudes registradas</td></tr>';return;}
+  rtb.innerHTML=[...rgpdRequests].sort((a,b)=>b.ts-a.ts).map(r=>`<tr><td>${fmtDate(r.ts)}</td><td>${r.empName}</td><td>${r.type}</td><td><span class="consent-tag ${r.resolved?'consent-yes':'consent-no'}">${r.resolved?'Resuelta':'Pendiente'}</span></td><td><button class="action-btn xsmall" onclick="toggleRequest(${r.id})">${r.resolved?'Reabrir':'Resolver'}</button></td></tr>`).join('');
+}
+
+function openNewRequest(){
+  document.getElementById('req-emp').innerHTML=employees.map(e=>`<option value="${e.id}">${e.name}</option>`).join('');
+  document.getElementById('req-notes').value='';document.getElementById('req-error').textContent='';
+  document.getElementById('modal-request').classList.add('open');
+}
+function saveRequest(){
+  const empId=parseInt(document.getElementById('req-emp').value);
+  const emp=employees.find(e=>e.id===empId);
+  if(!emp){document.getElementById('req-error').textContent='Selecciona un empleado.';return;}
+  rgpdRequests.push({id:nextReqId++,empId,empName:emp.name,type:document.getElementById('req-type').value,notes:document.getElementById('req-notes').value.trim(),ts:Date.now(),resolved:false});
+  save();closeModal('modal-request');renderRGPD();
+}
+function toggleRequest(id){rgpdRequests=rgpdRequests.map(r=>r.id===id?{...r,resolved:!r.resolved}:r);save();renderRGPD();}
+
+function openResetPin(id){
+  resetEmpId=id;const emp=employees.find(e=>e.id===id);
+  document.getElementById('reset-pin-title').textContent=`Resetear PIN — ${emp.name}`;
+  document.getElementById('reset-pin-sub').textContent=`Nuevo PIN de 4 dígitos para ${emp.name}.`;
+  document.getElementById('reset-pin-input').value='';document.getElementById('reset-pin-confirm').value='';document.getElementById('reset-pin-error').textContent='';
+  document.getElementById('modal-reset-pin').classList.add('open');
+}
+function saveResetPin(){
+  const pin=document.getElementById('reset-pin-input').value.trim(),conf=document.getElementById('reset-pin-confirm').value.trim(),err=document.getElementById('reset-pin-error');
+  if(!/^\d{4}$/.test(pin)){err.textContent='El PIN debe ser exactamente 4 dígitos.';return;}
+  if(pin!==conf){err.textContent='Los PINs no coinciden.';return;}
+  employees=employees.map(e=>e.id===resetEmpId?{...e,pin}:e);
+  save();closeModal('modal-reset-pin');renderEmpleados();
+}
+
+function openDeleteEmpData(id){
+  deleteEmpId=id;const emp=employees.find(e=>e.id===id);
+  const expired=records.filter(r=>r.empId===id&&(Date.now()-r.ts)>MS_4Y);
+  document.getElementById('delete-emp-sub').textContent=`${emp.name}: ${expired.length} registros superan el plazo legal de 4 años.`;
+  document.getElementById('modal-delete-emp-data').classList.add('open');
+}
+function doDeleteEmpData(){records=records.filter(r=>!(r.empId===deleteEmpId&&(Date.now()-r.ts)>MS_4Y));save();closeModal('modal-delete-emp-data');renderRGPD();renderRegistros();}
+
+function openAddEmp(){document.getElementById('emp-nombre').value='';document.getElementById('emp-pin').value='';document.getElementById('emp-error').textContent='';document.getElementById('emp-consent').checked=false;document.getElementById('modal-emp').classList.add('open');}
+function saveEmp(){
+  const name=document.getElementById('emp-nombre').value.trim(),pin=document.getElementById('emp-pin').value.trim(),err=document.getElementById('emp-error');
+  if(!name){err.textContent='Introduce el nombre del empleado.';return;}
+  if(!/^\d{4}$/.test(pin)){err.textContent='El PIN debe ser exactamente 4 dígitos.';return;}
+  if(!document.getElementById('emp-consent').checked){err.textContent='Debes confirmar que el empleado ha sido informado sobre el tratamiento de sus datos.';return;}
+  employees.push({id:nextId++,name,role:document.getElementById('emp-puesto').value,pin,addedAt:Date.now(),informedRGPD:true});
+  save();closeModal('modal-emp');renderEmpleados();renderFichar();
+}
+function deleteEmp(id){
+  if(!confirm('¿Eliminar este empleado y todos sus registros? Esta acción no se puede deshacer.'))return;
+  employees=employees.filter(e=>e.id!==id);records=records.filter(r=>r.empId!==id);
+  save();renderEmpleados();renderFichar();
+}
+
+function changePass(){
+  const actual=document.getElementById('pass-actual').value,nueva=document.getElementById('pass-nueva').value,conf=document.getElementById('pass-confirm').value;
+  const err=document.getElementById('change-pass-error'),ok=document.getElementById('change-pass-ok');
+  err.textContent='';ok.textContent='';
+  if(actual!==adminPass){err.textContent='La contraseña actual no es correcta.';return;}
+  if(nueva.length<4){err.textContent='Mínimo 4 caracteres.';return;}
+  if(nueva!==conf){err.textContent='Las contraseñas no coinciden.';return;}
+  adminPass=nueva;save();ok.textContent='Contraseña actualizada correctamente.';
+  ['pass-actual','pass-nueva','pass-confirm'].forEach(id=>document.getElementById(id).value='');
+  setTimeout(()=>{ok.textContent='';},3000);
+}
+
+function purgeAllData(){
+  if(!confirm('¿Eliminar TODOS los datos? Esta acción es irreversible.'))return;
+  employees=[];records=[];rgpdRequests=[];nextId=1;nextReqId=1;
+  save();renderEmpleados();renderFichar();renderRegistros();
+}
+
+function exportRegistrosXLSX(){
+  const shifts=getFilteredShifts();
+  const rows=[['Empleado','Fecha','Hora entrada','Hora salida','Duración','Dirección entrada','Maps entrada','Dirección salida','Maps salida','Nota']];
+  shifts.forEach(s=>{
+    const dur=s.salidaTs?fmtDur((s.salidaTs-s.entradaTs)/60000):'En turno';
+    const note=[s.noteIn,s.noteOut].filter(Boolean).join(' / ')||'';
+    rows.push([s.empName,fmtDate(s.entradaTs),fmt(s.entradaTs),s.salidaTs?fmt(s.salidaTs):'—',dur,s.locIn?(s.locIn.address||fmtCoords(s.locIn)):'—',s.locIn?mapsUrl(s.locIn):'—',s.locOut?(s.locOut.address||fmtCoords(s.locOut)):'—',s.locOut?mapsUrl(s.locOut):'—',note]);
+  });
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:20},{wch:12},{wch:13},{wch:13},{wch:11},{wch:22},{wch:38},{wch:22},{wch:38},{wch:25}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Registros');XLSX.writeFile(wb,'registros_fichajes.xlsx');
+}
+function exportResumenXLSX(){
+  const res=getResumenData();
+  const rows=[['Empleado','Puesto','Turnos completados','Horas trabajadas','Minutos totales']];
+  Object.values(res).forEach(e=>{rows.push([e.name,e.role,e.shifts,Math.floor(e.minutes/60),Math.round(e.minutes%60)]);});
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:22},{wch:18},{wch:18},{wch:18},{wch:16}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Resumen de horas');XLSX.writeFile(wb,'resumen_horas.xlsx');
+}
+
+function updateClock(){
+  const now=new Date();
+  document.getElementById('clock-time').textContent=now.toLocaleTimeString('es-ES');
+  document.getElementById('clock-date').textContent=now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+}
+updateClock();setInterval(updateClock,1000);
+renderFichar();
+
+// PWA service worker
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</html>
